@@ -24,9 +24,10 @@ BASE_DIR = Path(__file__).resolve().parent
 LOGO_PATH = BASE_DIR / "static" / "sybven-logo.png"
 PPT_IMG_DIR = BASE_DIR / "PPT_IMG"
 
-START_FIXED_SLIDES = ("2.jpg", "3.jpg", "4.jpg")
+START_FIXED_SLIDES = ("3.jpg", "4.jpg")
 END_FIXED_SLIDES = ("7.jpg", "8.jpg")
 PORTADA_BG_IMAGE = "1.jpg"
+PURPOSE_BG_IMAGE = "2.jpg"
 INTERNAL_BG_IMAGE = "5.jpg"
 SURVEY_BG_IMAGE = "6.jpg"
 
@@ -243,6 +244,16 @@ def _format_portfolio_cover_name(portafolio: str | list[str]) -> str:
     return " + ".join(names)
 
 
+def _format_purpose_portfolio_phrase(portafolio: str | list[str]) -> str:
+    """Format the portfolio phrase for Slide 2 without duplicating 'Portafolio'."""
+    cover_name = _format_portfolio_cover_name(portafolio)
+    if cover_name == "Sin Portafolio":
+        return "Portafolio"
+    if cover_name.startswith("Portafolio "):
+        return cover_name
+    return f"Portafolio {cover_name}"
+
+
 def _format_portfolio_list_label(portafolio: str | list[str]) -> str:
     keys = _parse_portafolio_keys(portafolio)
     if keys is None:
@@ -388,6 +399,85 @@ def _add_title_cover_slide(
         align=PP_ALIGN.LEFT,
         font_name=FONT_BODY,
     )
+
+
+PURPOSE_BULLETS: tuple[str, ...] = (
+    "Entregar valor al negocio de forma continua y oportuna, mitigando acciones como silos operacionales.",
+    "Actuar como un único equipo estratégico para tomar decisiones informadas con base a la salud de los servicios, programas y proyectos; teniendo en consideración que, gestionamos servicios como proyectos.",
+    "Concientizar dónde estamos colocando nuestro capital intelectual y recursos materiales clave.",
+    "Optimizar el flujo y liberar la capacidad de los servicios que no nos acercan a nuestros objetivos estratégicos, ni nos generan la rentabilidad planificada.",
+    "Tomar decisiones audaces de re-priorización y re-alineación para mantener enfoque en la satisfacción de nuestra base de clientes instalada.",
+)
+
+
+def _apply_bullet_style(paragraph: Any, indent_inches: float = 0.24) -> None:
+    """Apply a clean PowerPoint bullet character and hanging indent to a paragraph."""
+    pPr = paragraph._p.get_or_add_pPr()
+    indent_emu = int(Inches(indent_inches))
+    pPr.set("marL", str(indent_emu))
+    pPr.set("indent", str(-indent_emu))
+    for tag in ("a:buNone", "a:buChar", "a:buAutoNum"):
+        existing = pPr.find(qn(tag))
+        if existing is not None:
+            pPr.remove(existing)
+    bu_char = etree.SubElement(pPr, qn("a:buChar"))
+    bu_char.set("char", "•")
+
+
+def _add_purpose_slide(prs: Presentation, *, portafolio: str | list[str]) -> None:
+    """Render Slide 2 over 2.jpg with '¿Para qué?' (Arial Black 28) and dynamic portfolio copy (Arial 14)."""
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    _add_bg_image(slide, PURPOSE_BG_IMAGE, fallback_color=SYBVEN_DARK_BLUE)
+
+    left_x = Inches(0.45)
+    col_w = Inches(5.15)
+
+    _add_textbox(
+        slide,
+        left_x,
+        Inches(0.38),
+        col_w,
+        Inches(0.55),
+        "¿Para qué?",
+        font_size=28,
+        bold=False,
+        color=WHITE,
+        align=PP_ALIGN.LEFT,
+        font_name=FONT_TITLE,
+    )
+
+    body_box = slide.shapes.add_textbox(left_x, Inches(1.02), col_w, Inches(5.55))
+    tf = body_box.text_frame
+    tf.word_wrap = True
+    tf.margin_left = 0
+    tf.margin_right = 0
+    tf.margin_top = 0
+    tf.margin_bottom = 0
+
+    port_phrase = _format_purpose_portfolio_phrase(portafolio)
+    intro_p = tf.paragraphs[0]
+    intro_p.alignment = PP_ALIGN.LEFT
+    intro_p.line_spacing = 1.15
+    intro_p.space_after = Pt(10)
+    intro_run = intro_p.add_run()
+    intro_run.text = f"Fortalecer nuestra visión de dueño en el {port_phrase}, mientras aseguramos:"
+    intro_run.font.name = FONT_BODY
+    intro_run.font.size = Pt(14)
+    intro_run.font.bold = False
+    intro_run.font.color.rgb = WHITE
+
+    for idx, item in enumerate(PURPOSE_BULLETS):
+        p = tf.add_paragraph()
+        p.alignment = PP_ALIGN.LEFT
+        p.line_spacing = 1.15
+        p.space_after = Pt(0 if idx == len(PURPOSE_BULLETS) - 1 else 8)
+        _apply_bullet_style(p)
+        run = p.add_run()
+        run.text = item
+        run.font.name = FONT_BODY
+        run.font.size = Pt(14)
+        run.font.bold = False
+        run.font.color.rgb = WHITE
 
 
 def _add_internal_chrome(
@@ -1236,13 +1326,14 @@ def build_pptx_bytes(payload: dict[str, Any]) -> bytes:
     prs.slide_height = SLIDE_H
     _set_theme_hyperlink_white(prs)
 
-    # Opening slides: 1.jpg (with portfolio + dates) followed by 2.jpg, 3.jpg, 4.jpg
+    # Opening slides: 1.jpg (cover), 2.jpg (¿Para qué?), followed by 3.jpg, 4.jpg
     _add_title_cover_slide(
         prs,
         portafolio=portafolio,
         prev_label=prev_label,
         curr_label=curr_label,
     )
+    _add_purpose_slide(prs, portafolio=portafolio)
     for img_name in START_FIXED_SLIDES:
         _add_fixed_image_slide(prs, img_name)
 

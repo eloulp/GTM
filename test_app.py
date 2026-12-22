@@ -549,6 +549,24 @@ class EvaluadorGTMTests(unittest.TestCase):
         port_title_run = next(r for r in slide0_runs if r.text == "Portafolio Completo")
         self.assertEqual(port_title_run.font.name, "Arial Black")
         self.assertEqual(port_title_run.font.size.pt, 36)
+        # Slide 1 (2.jpg): ¿Para qué? (Arial Black 28) + dynamic portfolio text (Arial 14)
+        slide1_cover_texts = "\n".join(sh.text for sh in prs.slides[1].shapes if sh.has_text_frame)
+        self.assertIn("¿Para qué?", slide1_cover_texts)
+        self.assertIn("Fortalecer nuestra visión de dueño en el Portafolio Completo, mientras aseguramos:", slide1_cover_texts)
+        self.assertIn("Tomar decisiones audaces de re-priorización", slide1_cover_texts)
+        slide1_cover_runs = [
+            r
+            for sh in prs.slides[1].shapes
+            if sh.has_text_frame
+            for p in sh.text_frame.paragraphs
+            for r in p.runs
+        ]
+        pq_title_run = next(r for r in slide1_cover_runs if r.text == "¿Para qué?")
+        self.assertEqual(pq_title_run.font.name, "Arial Black")
+        self.assertEqual(pq_title_run.font.size.pt, 28)
+        pq_body_run = next(r for r in slide1_cover_runs if "Fortalecer nuestra visión" in r.text)
+        self.assertEqual(pq_body_run.font.name, "Arial")
+        self.assertEqual(pq_body_run.font.size.pt, 14)
         # Slide 4 (5.jpg KPI cover): Inspección de Portafolio + Fuente
         slide4_texts = "\n".join(sh.text for sh in prs.slides[4].shapes if sh.has_text_frame)
         self.assertIn("Inspección de Portafolio", slide4_texts)
@@ -698,6 +716,14 @@ class EvaluadorGTMTests(unittest.TestCase):
         self.assertIn("Portafolio Clients Projects", portada_texts)
         self.assertIn("Corte 01/12/2026", portada_texts)
         self.assertNotIn("Fuente:", portada_texts)
+        purpose_texts = "\n".join(
+            sh.text for sh in prs.slides[1].shapes if sh.has_text_frame
+        )
+        self.assertIn("¿Para qué?", purpose_texts)
+        self.assertIn(
+            "Fortalecer nuestra visión de dueño en el Portafolio Clients Projects, mientras aseguramos:",
+            purpose_texts,
+        )
         cover_texts = "\n".join(
             sh.text for sh in prs.slides[4].shapes if sh.has_text_frame
         )
