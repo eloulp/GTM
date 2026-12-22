@@ -25,6 +25,7 @@ ppt_img/*.png
 *.pptx
 Informes_Vencidos_*.xlsx
 Informes_Vencidos_*.pdf
+Auditoria_*.xlsx
 ~$*.xlsx
 ~$*.pptx
 
