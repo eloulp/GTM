@@ -3269,7 +3269,7 @@ function buildEsfuerzoExportTables(esf, prevTitle, currTitle) {
 
     if (hasPrev) {
       out.push({
-        title: `Detalle completo de Esfuerzo Invertido · ${prevTitle} vs ${currTitle} (${combined.length} frentes)`,
+        title: `Detalle completo de Esfuerzo Invertido · ${prevTitle} vs ${currTitle} (${combined.length} SPP)`,
         kind: "esfuerzo_detail",
         num_cols: [0, 5, 6, 7, 8, 9],
         restante_col: 10,
@@ -3303,7 +3303,7 @@ function buildEsfuerzoExportTables(esf, prevTitle, currTitle) {
         footer: [
           "",
           "Total",
-          `${combined.length} frentes`,
+          `${combined.length} SPP`,
           "—",
           "—",
           formatHours(totalPrev),
@@ -3316,7 +3316,7 @@ function buildEsfuerzoExportTables(esf, prevTitle, currTitle) {
       });
     } else {
       out.push({
-        title: `Detalle completo de Esfuerzo Invertido · ${currTitle} (${combined.length} frentes)`,
+        title: `Detalle completo de Esfuerzo Invertido · ${currTitle} (${combined.length} SPP)`,
         kind: "esfuerzo_detail",
         num_cols: [0, 5, 6],
         restante_col: 7,
@@ -3344,7 +3344,7 @@ function buildEsfuerzoExportTables(esf, prevTitle, currTitle) {
         footer: [
           "",
           "Total",
-          `${combined.length} frentes`,
+          `${combined.length} SPP`,
           "—",
           "—",
           formatHours(totalCurr),

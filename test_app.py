@@ -1325,7 +1325,7 @@ class EvaluadorGTMTests(unittest.TestCase):
                     "tables": [],
                     "detail_tables": [
                         {
-                            "title": "Detalle completo de Esfuerzo Invertido · 2026-11-02 vs 2026-11-09 (2 frentes)",
+                            "title": "Detalle completo de Esfuerzo Invertido · 2026-11-02 vs 2026-11-09 (2 SPP)",
                             "kind": "esfuerzo_detail",
                             "num_cols": [0, 5, 6, 7, 8, 9],
                             "restante_col": 10,
@@ -1335,7 +1335,7 @@ class EvaluadorGTMTests(unittest.TestCase):
                                 ["1", "Proyecto", "Proy A", "Cli 1", "Full Scope", "100 h", "250 h", "+150 h", "75%", "200 h (125%)", "50 h > Presupuesto"],
                                 ["2", "Servicio", "Serv B", "Cli 2", "Mantenimiento", "50 h", "100 h", "+50 h", "25%", "300 h (33.3%)", "200 h restantes"],
                             ],
-                            "footer": ["", "Total", "2 frentes", "—", "—", "150 h", "350 h", "+200 h", "—", "—", "—"],
+                            "footer": ["", "Total", "2 SPP", "—", "—", "150 h", "350 h", "+200 h", "—", "—", "—"],
                         }
                     ],
                 },
@@ -1347,6 +1347,9 @@ class EvaluadorGTMTests(unittest.TestCase):
         esf_chart_texts = "\n".join(sh.text for sh in prs.slides[6].shapes if sh.has_text_frame)
         self.assertIn("5. Top 10 · Esfuerzo Invertido por Periodo", esf_chart_texts)
         esf_detail_tbl = next(sh.table for sh in prs.slides[7].shapes if sh.has_table)
+        esf_slide_texts = "\n".join(sh.text for sh in prs.slides[7].shapes if sh.has_text_frame)
+        self.assertIn("(2 SPP)", esf_slide_texts)
+        self.assertEqual(esf_detail_tbl.cell(3, 2).text, "2 SPP")
         self.assertEqual(esf_detail_tbl.cell(1, 10).text, "50 h > Presupuesto")
         self.assertEqual(esf_detail_tbl.cell(2, 10).text, "200 h restantes")
         from pptx_exporter import GREEN_BG, RED_BG
