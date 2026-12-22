@@ -603,7 +603,7 @@ class EvaluadorGTMTests(unittest.TestCase):
         self.assertEqual(agenda_lbl_run.font.name, "Arial")
         self.assertEqual(agenda_lbl_run.font.size.pt, 14)
         self.assertTrue(agenda_lbl_run.font.bold)
-        # Slide 4 (5.jpg KPI cover): Inspección de Portafolio (Arial Black 17) + Fuente: Portafolio - Estado
+        # Slide 4 (5.jpg KPI cover): Inspección de Portafolio (Arial Black 26) + Fuente: Portafolio - Estado
         slide4_texts = "\n".join(sh.text for sh in prs.slides[4].shapes if sh.has_text_frame)
         self.assertIn("Inspección de Portafolio", slide4_texts)
         self.assertIn("Fuente: Portafolio Completo - Ejecutando", slide4_texts)
@@ -616,7 +616,7 @@ class EvaluadorGTMTests(unittest.TestCase):
         ]
         kpi_title_run = next(r for r in slide4_runs if "Inspección de Portafolio" in r.text)
         self.assertEqual(kpi_title_run.font.name, "Arial Black")
-        self.assertEqual(kpi_title_run.font.size.pt, 17)
+        self.assertEqual(kpi_title_run.font.size.pt, 26)
         slide8_texts = "\n".join(sh.text for sh in prs.slides[8].shapes if sh.has_text_frame)
         self.assertIn("(Parte 1/2)", slide8_texts)
         detail_table = next(sh.table for sh in prs.slides[8].shapes if sh.has_table)
