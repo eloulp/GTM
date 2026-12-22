@@ -24,10 +24,11 @@ BASE_DIR = Path(__file__).resolve().parent
 LOGO_PATH = BASE_DIR / "static" / "sybven-logo.png"
 PPT_IMG_DIR = BASE_DIR / "PPT_IMG"
 
-START_FIXED_SLIDES = ("3.jpg", "4.jpg")
+START_FIXED_SLIDES = ("4.jpg",)
 END_FIXED_SLIDES = ("7.jpg", "8.jpg")
 PORTADA_BG_IMAGE = "1.jpg"
 PURPOSE_BG_IMAGE = "2.jpg"
+CORPORATE_BG_IMAGE = "3.jpg"
 INTERNAL_BG_IMAGE = "5.jpg"
 SURVEY_BG_IMAGE = "6.jpg"
 
@@ -478,6 +479,27 @@ def _add_purpose_slide(prs: Presentation, *, portafolio: str | list[str]) -> Non
         run.font.size = Pt(14)
         run.font.bold = False
         run.font.color.rgb = WHITE
+
+
+def _add_corporate_slide(prs: Presentation) -> None:
+    """Render Slide 3 over 3.jpg with centered Arial 21 text above Corporate Services Evolution."""
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    _add_bg_image(slide, CORPORATE_BG_IMAGE, fallback_color=SYBVEN_DARK_BLUE)
+
+    _add_textbox(
+        slide,
+        Inches(1.333),
+        Inches(0.98),
+        Inches(10.667),
+        Inches(0.95),
+        "Hacemos equipo, afrontamos los retos de nuestra organización,\n"
+        "juntos construimos su éxito y el nuestro propio",
+        font_size=21,
+        bold=True,
+        color=WHITE,
+        align=PP_ALIGN.CENTER,
+        font_name=FONT_BODY,
+    )
 
 
 def _add_internal_chrome(
@@ -1326,7 +1348,7 @@ def build_pptx_bytes(payload: dict[str, Any]) -> bytes:
     prs.slide_height = SLIDE_H
     _set_theme_hyperlink_white(prs)
 
-    # Opening slides: 1.jpg (cover), 2.jpg (¿Para qué?), followed by 3.jpg, 4.jpg
+    # Opening slides: 1.jpg (cover), 2.jpg (¿Para qué?), 3.jpg (Corporate), 4.jpg (fixed)
     _add_title_cover_slide(
         prs,
         portafolio=portafolio,
@@ -1334,6 +1356,7 @@ def build_pptx_bytes(payload: dict[str, Any]) -> bytes:
         curr_label=curr_label,
     )
     _add_purpose_slide(prs, portafolio=portafolio)
+    _add_corporate_slide(prs)
     for img_name in START_FIXED_SLIDES:
         _add_fixed_image_slide(prs, img_name)
 

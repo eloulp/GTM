@@ -567,6 +567,21 @@ class EvaluadorGTMTests(unittest.TestCase):
         pq_body_run = next(r for r in slide1_cover_runs if "Fortalecer nuestra visión" in r.text)
         self.assertEqual(pq_body_run.font.name, "Arial")
         self.assertEqual(pq_body_run.font.size.pt, 14)
+        # Slide 2 (3.jpg): Corporate Services Evolution tagline (Arial 21 bold centered)
+        slide2_texts = "\n".join(sh.text for sh in prs.slides[2].shapes if sh.has_text_frame)
+        self.assertIn("Hacemos equipo, afrontamos los retos de nuestra organización,", slide2_texts)
+        self.assertIn("juntos construimos su éxito y el nuestro propio", slide2_texts)
+        slide2_runs = [
+            r
+            for sh in prs.slides[2].shapes
+            if sh.has_text_frame
+            for p in sh.text_frame.paragraphs
+            for r in p.runs
+        ]
+        self.assertTrue(slide2_runs)
+        self.assertEqual(slide2_runs[0].font.name, "Arial")
+        self.assertEqual(slide2_runs[0].font.size.pt, 21)
+        self.assertTrue(slide2_runs[0].font.bold)
         # Slide 4 (5.jpg KPI cover): Inspección de Portafolio + Fuente
         slide4_texts = "\n".join(sh.text for sh in prs.slides[4].shapes if sh.has_text_frame)
         self.assertIn("Inspección de Portafolio", slide4_texts)
