@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Local database & real data (keep folder structure via data/.gitkeep)
+data/*
+!data/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# PowerPoint PNG assets pending migration (only JPG templates are tracked for now)
+ppt_img/*.PNG
+ppt_img/*.png
+
+# Generated exports & temporary outputs
+*.pptx
+Informes_Vencidos_*.xlsx
+Informes_Vencidos_*.pdf
+~$*.xlsx
+~$*.pptx
+
+# Non-versioned local folder
+NO_SUBIR/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

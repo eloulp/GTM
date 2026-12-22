@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sybven · SybFuture GTM VSA – Inspección de Portafolio</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/vendor/plotly.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/static/sybven-logo.png" alt="Sybven" class="brand-logo" />
+        <div class="brand-divider"></div>
+        <div>
+          <h1>SybFuture GTM VSA – Inspección de Portafolio</h1>
+        </div>
+      </div>
+
+      <nav class="main-nav">
+        <button class="nav-tab active" data-tab="dashboard" id="tab-btn-dashboard">
+          📊 Dashboard
+        </button>
+        <button class="nav-tab" data-tab="upload" id="tab-btn-upload">
+          📤 Histórico <span class="pill-count" id="cortes-count-badge">0</span>
+        </button>
+        <button
+          type="button"
+          class="nav-icon-btn"
+          id="btn-open-survey-modal"
+          title="Configurar enlaces de encuesta (PPT)"
+          aria-label="Configurar enlaces de encuesta (PPT)"
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div id="empty-state" class="empty-card hidden">
+        <div class="empty-icon">📂</div>
+        <h2>Aún no hay cortes cargados</h2>
+        <p>Sube tu primer CSV (o archivo Excel de Talaia) indicando la fecha de corte para generar automáticamente las 12 vistas comparativas.</p>
+        <button class="btn btn-primary" onclick="switchTab('upload')">Ir a Cargar CSV</button>
+      </div>
+
+      <div id="dashboard-content" class="hidden">
+        <!-- Control Bar -->
+        <div class="controls-card">
+          <div class="controls-filters">
+            <div class="control-group">
+              <label for="btn-portafolio-dropdown">Visor / Portafolio</label>
+              <div class="multi-dropdown" id="portafolio-dropdown">
+                <button type="button" class="multi-select-trigger" id="btn-portafolio-dropdown" aria-expanded="false" aria-haspopup="true">
+                  <span class="multi-select-text" id="portafolio-trigger-text">Todos los portafolios</span>
+                  <span class="multi-select-caret">▾</span>
+                </button>
+                <div class="multi-select-menu hidden" id="portafolio-checkbox-menu" role="group" aria-label="Portafolios"></div>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label for="select-mode">Granularidad</label>
+              <select id="select-mode">
+                <option value="personalizada" selected>Personalizada</option>
+                <option value="semanal">Semanal</option>
+                <option value="quincenal">Quincenal</option>
+                <option value="mensual">Mensual</option>
+                <option value="bimestral">Bimestral</option>
+                <option value="trimestral">Trimestral</option>
+                <option value="cuatrimestral">Cuatrimestral</option>
+                <option value="semestral">Semestral</option>
+                <option value="anual">Anual</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label for="select-prev">Periodo Anterior</label>
+              <select id="select-prev"></select>
+            </div>
+
+            <div class="control-group">
+              <label for="select-curr">Periodo Actual</label>
+              <select id="select-curr"></select>
+            </div>
+
+            <div class="control-group">
+              <label for="btn-estado-dropdown">Estado</label>
+              <div class="multi-dropdown" id="estado-dropdown">
+                <button type="button" class="multi-select-trigger" id="btn-estado-dropdown" aria-expanded="false" aria-haspopup="true">
+                  <span class="multi-select-text" id="estado-trigger-text">Todos los estados</span>
+                  <span class="multi-select-caret">▾</span>
+                </button>
+                <div class="multi-select-menu hidden" id="estado-checkbox-menu" role="group" aria-label="Estados"></div>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label for="select-tipo">Tipo de trabajo</label>
+              <select id="select-tipo">
+                <option value="__ALL__">Todos</option>
+                <option value="Proyecto">Solo proyectos</option>
+                <option value="Servicio">Solo servicios</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-actions">
+            <button class="btn btn-secondary" id="btn-toggle-all-tables">
+              📋 Mostrar todas las tablas
+            </button>
+            <div class="export-dropdown" id="export-dropdown">
+              <button type="button" class="btn btn-primary" id="btn-export-report" aria-expanded="false" aria-haspopup="true">
+                📈 Exportar este informe ▾
+              </button>
+              <div class="export-menu hidden" id="export-report-menu" role="menu">
+                <button type="button" class="export-menu-item" id="btn-quick-export" role="menuitem">
+                  <span class="export-menu-title">⚡ Exportar rápido</span>
+                  <span class="export-menu-sub">Descarga inmediata de la vista o informe activo</span>
+                </button>
+                <button type="button" class="export-menu-item" id="btn-edit-export" role="menuitem">
+                  <span class="export-menu-title">🛠️ Editar exportación</span>
+                  <span class="export-menu-sub">Selecciona vistas, orden y opciones antes de generar</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Summary -->
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <!-- Quick Navigation Pills -->
+        <div class="section-pills" id="section-pills">
+          <button class="section-pill active" data-target="all">Todas las vistas (13)</button>
+          <button class="section-pill" data-target="sec-pais">1. País (Clientes)</button>
+          <button class="section-pill" data-target="sec-spp-pais">2. País (SPP)</button>
+          <button class="section-pill" data-target="sec-segmentos">3. Segmentos</button>
+          <button class="section-pill" data-target="sec-contratacion">4. Contratación</button>
+          <button class="section-pill" data-target="sec-esfuerzo-invertido">5. Esfuerzo Invertido</button>
+          <button class="section-pill" data-target="sec-categorias">6. Categorías/Cliente</button>
+          <button class="section-pill" data-target="sec-clientes">7. Clientes/Categoría</button>
+          <button class="section-pill" data-target="sec-spp-categorias">8. SPP Categorías</button>
+          <button class="section-pill" data-target="sec-embajadores">9. Embajadores</button>
+          <button class="section-pill" data-target="sec-responsables">10. Resp. Funcionales</button>
+          <button class="section-pill" data-target="sec-lideres">11. Líderes</button>
+          <button class="section-pill" data-target="sec-valor-agregado">12. Valor Agregado</button>
+          <button class="section-pill" data-target="sec-estado-general">13. Estado General</button>
+        </div>
+
+        <!-- Report Views Container -->
+        <div id="views-container" class="views-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: UPLOAD & HISTORY ==================== -->
+    <section id="tab-upload" class="tab-panel">
+      <div class="upload-layout">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Subir nuevo corte quincenal</h2>
+              <p class="muted">Acepta archivos <code>.csv</code> exportados de Talaia / Excel en español</p>
+            </div>
+          </div>
+
+          <form id="upload-form" class="upload-form">
+            <div class="field">
+              <label for="input-fecha-corte">Fecha de corte *</label>
+              <input type="date" id="input-fecha-corte" required />
+            </div>
+
+            <div class="dropzone" id="dropzone">
+              <input type="file" id="input-archivo" accept=".csv,.xlsx,.xlsm" hidden />
+              <div class="dropzone-icon">📄</div>
+              <p class="dropzone-title" id="dropzone-label">Arrastra tu CSV aquí o haz clic para seleccionar</p>
+              <span class="muted">Detección automática de cambios en archivos</span>
+            </div>
+
+            <div id="xlsx-sheet-row" class="field hidden">
+              <label for="select-xlsx-sheet">Hoja de Excel a importar</label>
+              <select id="select-xlsx-sheet"></select>
+            </div>
+
+            <div id="preview-box" class="preview-box hidden"></div>
+
+            <div id="replace-row" class="replace-alert hidden">
+              <label class="checkbox-label">
+                <input type="checkbox" id="chk-reemplazar" />
+                <span>Ya existe un corte para esta fecha. Marcar para <strong>reemplazarlo</strong>.</span>
+              </label>
+            </div>
+
+            <div id="upload-feedback" class="feedback hidden"></div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="btn-submit-upload" disabled>
+                Guardar corte en BD local
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Historial de cortes guardados</h2>
+              <p class="muted">Puedes editar la fecha de corte o eliminar el último ingreso o cualquier corte específico.</p>
+            </div>
+            <button class="btn btn-danger" id="btn-delete-latest">
+              🗑️ Eliminar último ingreso
+            </button>
+          </div>
+
+          <div id="history-feedback" class="feedback hidden" style="margin-bottom: 12px;"></div>
+
+          <div class="table-wrap">
+            <table class="data-table" id="history-table">
+              <thead>
+                <tr>
+                  <th>Fecha de corte</th>
+                  <th>Archivo</th>
+                  <th class="num">Filas</th>
+                  <th class="num">Columnas</th>
+                  <th>Cols. AC / CSM</th>
+                  <th>Fecha de carga</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL CONFIGURAR ENLACES ENCUESTA ==================== -->
+  <div id="survey-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="survey-modal-title">
+    <div class="modal-card modal-card-narrow">
+      <div class="modal-header">
+        <div>
+          <h2 id="survey-modal-title">Enlaces de encuesta por Portafolio (PPT)</h2>
+          <p class="muted">Asocia cada portafolio a su enlace de valoración para generar el código QR en la diapositiva 6.</p>
+        </div>
+        <button type="button" class="modal-close" id="btn-close-survey-modal" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <form id="survey-links-form" class="survey-links-form">
+        <div id="survey-links-list" class="survey-links-list"></div>
+
+        <div id="survey-links-feedback" class="feedback hidden"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-survey-modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-survey-links">Guardar enlaces</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL EXPORTAR PPT ==================== -->
+  <div id="ppt-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ppt-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="ppt-modal-title">Exportar Informe a PowerPoint (.pptx)</h2>
+          <p class="muted">Selecciona las vistas y define el orden exacto de las diapositivas del entregable.</p>
+        </div>
+        <button class="modal-close" id="btn-close-ppt-modal" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div class="modal-toolbar">
+        <div class="modal-toolbar-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-ppt-select-all">Seleccionar todas</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-ppt-select-none">Ninguna</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-ppt-reset-order">Restablecer orden</button>
+        </div>
+        <span class="muted" id="ppt-selected-count">12 vistas seleccionadas</span>
+      </div>
+
+      <ul id="ppt-order-list" class="ppt-order-list"></ul>
+
+      <div class="modal-options">
+        <label class="checkbox-label">
+          <input type="checkbox" id="chk-ppt-cover" checked />
+          <span>Incluir diapositiva de portada con resumen de KPIs y filtros</span>
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" id="chk-ppt-tables" />
+          <span>Incluir tablas pivote en diapositivas adicionales</span>
+        </label>
+      </div>
+
+      <div id="ppt-export-status" class="feedback hidden"></div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-ppt-modal">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-ppt-export">
+          📈 Generar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
