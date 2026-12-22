@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import datetime as dt
 import io
+import re
 from pathlib import Path
 from typing import Any
 
@@ -277,6 +278,25 @@ def _format_source_footer(prev_label: str, curr_label: str) -> str:
     return f"Fuente: Corte {curr_label}"
 
 
+def _format_cover_date_dmy(label: str) -> str:
+    """Extract YYYY-MM-DD from a period label and format it as DD/MM/YYYY."""
+    raw = str(label or "").strip()
+    match = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", raw)
+    if match:
+        year, month, day = match.groups()
+        return f"{day}/{month}/{year}"
+    return raw
+
+
+def _format_cover_dates(prev_label: str, curr_label: str) -> str:
+    """Format cover slide dates as 'Desde DD/MM/YYYY Hasta DD/MM/YYYY' without 'Fuente:'."""
+    curr_fmt = _format_cover_date_dmy(curr_label)
+    if prev_label and prev_label != "Sin anterior":
+        prev_fmt = _format_cover_date_dmy(prev_label)
+        return f"Desde {prev_fmt} Hasta {curr_fmt}"
+    return f"Corte {curr_fmt}"
+
+
 def _format_filter_summary(
     estado: str | list[str],
     tipo_trabajo: str,
@@ -320,7 +340,7 @@ def _add_title_cover_slide(
     prev_label: str,
     curr_label: str,
 ) -> None:
-    """Render Slide 1 over 1.jpg with left-aligned app title, portfolio name, and source cuts."""
+    """Render Slide 1 over 1.jpg with left-aligned title, portfolio name (36pt), and Desde/Hasta dates."""
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     _add_bg_image(slide, PORTADA_BG_IMAGE, fallback_color=SYBVEN_DARK_BLUE)
 
@@ -332,24 +352,23 @@ def _add_title_cover_slide(
         Inches(2.05),
         Inches(7.50),
         Inches(0.38),
-        "SybFuture GTM VSA – Inspección de Portafolio",
-        font_size=13,
-        bold=True,
+        "Inspección de Portafolios",
+        font_size=14,
+        bold=False,
         color=WHITE,
         align=PP_ALIGN.LEFT,
-        font_name=FONT_BODY,
+        font_name=FONT_TITLE,
     )
 
     port_title = _format_portfolio_cover_name(portafolio)
-    title_pt = 24 if len(port_title) > 38 else (28 if len(port_title) > 26 else 32)
     _add_textbox(
         slide,
         left_x,
         Inches(2.44),
-        Inches(8.50),
-        Inches(1.15),
+        Inches(9.50),
+        Inches(1.50),
         port_title,
-        font_size=title_pt,
+        font_size=36,
         bold=False,
         color=WHITE,
         align=PP_ALIGN.LEFT,
@@ -360,9 +379,9 @@ def _add_title_cover_slide(
         slide,
         left_x,
         Inches(5.05),
-        Inches(6.00),
+        Inches(7.50),
         Inches(0.45),
-        _format_source_footer(prev_label, curr_label),
+        _format_cover_dates(prev_label, curr_label),
         font_size=13,
         bold=True,
         color=WHITE,

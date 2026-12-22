@@ -529,11 +529,26 @@ class EvaluadorGTMTests(unittest.TestCase):
         prs = Presentation(io.BytesIO(r_ok.data))
         # 4 start slides (1..4) + KPI cover (5) + slide 1 (6) + table slide (7) + slide 2 (8) + 2 paginated detail slides (9, 10) + 3 end slides (11..13) = 13 slides
         self.assertEqual(len(prs.slides), 13)
-        # Slide 0 (1.jpg): Title + Portafolio Completo + Fuente left-aligned
+        # Slide 0 (1.jpg): Inspección de Portafolios (Arial Black 14) + Portafolio (Arial Black 36) + Desde/Hasta
         slide0_texts = "\n".join(sh.text for sh in prs.slides[0].shapes if sh.has_text_frame)
-        self.assertIn("SybFuture GTM VSA – Inspección de Portafolio", slide0_texts)
+        self.assertIn("Inspección de Portafolios", slide0_texts)
+        self.assertNotIn("SybFuture GTM VSA", slide0_texts)
         self.assertIn("Portafolio Completo", slide0_texts)
-        self.assertIn("Fuente: Corte 2026-10-19 vs Corte 2026-11-02", slide0_texts)
+        self.assertIn("Desde 19/10/2026 Hasta 02/11/2026", slide0_texts)
+        self.assertNotIn("Fuente:", slide0_texts)
+        slide0_runs = [
+            r
+            for sh in prs.slides[0].shapes
+            if sh.has_text_frame
+            for p in sh.text_frame.paragraphs
+            for r in p.runs
+        ]
+        cover_title_run = next(r for r in slide0_runs if r.text == "Inspección de Portafolios")
+        self.assertEqual(cover_title_run.font.name, "Arial Black")
+        self.assertEqual(cover_title_run.font.size.pt, 14)
+        port_title_run = next(r for r in slide0_runs if r.text == "Portafolio Completo")
+        self.assertEqual(port_title_run.font.name, "Arial Black")
+        self.assertEqual(port_title_run.font.size.pt, 36)
         # Slide 4 (5.jpg KPI cover): Inspección de Portafolio + Fuente
         slide4_texts = "\n".join(sh.text for sh in prs.slides[4].shapes if sh.has_text_frame)
         self.assertIn("Inspección de Portafolio", slide4_texts)
@@ -678,9 +693,11 @@ class EvaluadorGTMTests(unittest.TestCase):
         portada_texts = "\n".join(
             sh.text for sh in prs.slides[0].shapes if sh.has_text_frame
         )
-        self.assertIn("SybFuture GTM VSA – Inspección de Portafolio", portada_texts)
+        self.assertIn("Inspección de Portafolios", portada_texts)
+        self.assertNotIn("SybFuture GTM VSA", portada_texts)
         self.assertIn("Portafolio Clients Projects", portada_texts)
-        self.assertIn("Fuente: Corte 2026-12-01", portada_texts)
+        self.assertIn("Corte 01/12/2026", portada_texts)
+        self.assertNotIn("Fuente:", portada_texts)
         cover_texts = "\n".join(
             sh.text for sh in prs.slides[4].shapes if sh.has_text_frame
         )
