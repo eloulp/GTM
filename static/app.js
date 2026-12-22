@@ -81,6 +81,33 @@ function getPortafolioFileTag(portafolio = state.portafolio) {
   return `_${keys.length}_Portafolios`;
 }
 
+const PORTAFOLIO_PPTX_LABELS = {
+  clients: "Clients Projects",
+  sap: "SAP Projects",
+  staffing: "Staffing Services",
+  inhouse: "HH In-house Projects",
+  cell: "Cell Initiatives",
+};
+
+function getPortafolioPptxLabel(portafolio = state.portafolio) {
+  const keys = parsePortafolioKeys(portafolio);
+  if (keys === null) return "Portafolio Completo";
+  if (!keys.length) return "Sin Portafolio";
+  if (keys.length === 1) return `Portafolio ${PORTAFOLIO_PPTX_LABELS[keys[0]] || keys[0]}`;
+  return keys.map((k) => PORTAFOLIO_PPTX_LABELS[k] || k).join(" + ");
+}
+
+function stripExportTitleParentheses(baseTitle) {
+  return String(baseTitle || "")
+    .replace(/\s*\([^)]*\)/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function formatExportViewTitle(baseTitle, portafolio = state.portafolio) {
+  return `${stripExportTitleParentheses(baseTitle)} - ${getPortafolioPptxLabel(portafolio)}`;
+}
+
 function formatViewTitle(baseTitle, portafolio = state.portafolio) {
   return `${baseTitle} - ${getPortafolioLabel(portafolio)}`;
 }
@@ -3575,7 +3602,7 @@ async function exportViewsToPpt(viewIds, { includeCover = true, includeTables = 
     for (let i = 0; i < viewIds.length; i++) {
       const meta = VIEW_EXPORT_CATALOG.find((v) => v.id === viewIds[i]);
       if (!meta) continue;
-      const viewTitle = formatViewTitle(meta.title, portafolio);
+      const viewTitle = formatExportViewTitle(meta.title, portafolio);
 
       if (statusEl) {
         statusEl.textContent = `Procesando vista ${i + 1} de ${viewIds.length}: ${viewTitle}...`;
@@ -3599,7 +3626,7 @@ async function exportViewsToPpt(viewIds, { includeCover = true, includeTables = 
 
       if (!images.length) continue;
 
-      const chartTitle = meta.chartTitle ? formatViewTitle(meta.chartTitle(), portafolio) : viewTitle;
+      const chartTitle = meta.chartTitle ? formatExportViewTitle(meta.chartTitle(), portafolio) : viewTitle;
       slides.push({
         id: meta.id,
         title: viewTitle,

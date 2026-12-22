@@ -603,10 +603,22 @@ class EvaluadorGTMTests(unittest.TestCase):
         self.assertEqual(agenda_lbl_run.font.name, "Arial")
         self.assertEqual(agenda_lbl_run.font.size.pt, 14)
         self.assertTrue(agenda_lbl_run.font.bold)
-        # Slide 4 (5.jpg KPI cover): Inspección de Portafolio + Fuente
+        # Slide 4 (5.jpg KPI cover): Inspección de Portafolio (Arial Black 17) + Fuente: Portafolio - Estado
         slide4_texts = "\n".join(sh.text for sh in prs.slides[4].shapes if sh.has_text_frame)
         self.assertIn("Inspección de Portafolio", slide4_texts)
-        self.assertIn("Fuente: Corte 2026-10-19 vs Corte 2026-11-02", slide4_texts)
+        self.assertIn("Fuente: Portafolio Completo - Ejecutando", slide4_texts)
+        slide4_runs = [
+            r
+            for sh in prs.slides[4].shapes
+            if sh.has_text_frame
+            for p in sh.text_frame.paragraphs
+            for r in p.runs
+        ]
+        kpi_title_run = next(r for r in slide4_runs if "Inspección de Portafolio" in r.text)
+        self.assertEqual(kpi_title_run.font.name, "Arial Black")
+        self.assertEqual(kpi_title_run.font.size.pt, 17)
+        slide8_texts = "\n".join(sh.text for sh in prs.slides[8].shapes if sh.has_text_frame)
+        self.assertIn("(Parte 1/2)", slide8_texts)
         detail_table = next(sh.table for sh in prs.slides[8].shapes if sh.has_table)
         self.assertEqual(detail_table.cell(0, 4).text, "Estado")
         self.assertEqual(detail_table.cell(1, 4).text, "Ejecutando")
@@ -768,12 +780,13 @@ class EvaluadorGTMTests(unittest.TestCase):
             sh.text for sh in prs.slides[4].shapes if sh.has_text_frame
         )
         self.assertIn("Ejecutando, En Espera", cover_texts)
-        self.assertIn("Fuente: Corte 2026-12-01", cover_texts)
+        self.assertIn("Fuente: Portafolio Clients Projects - Ejecutando, En Espera", cover_texts)
         slide1_texts = "\n".join(
             sh.text for sh in prs.slides[5].shapes if sh.has_text_frame
         )
         self.assertIn("- Clients", slide1_texts)
-        # Check title uses Arial Black and body/footer uses Arial
+        self.assertNotIn("(PAÍS)", slide1_texts)
+        # Check title uses Arial Black 17 and body/footer uses Arial
         title_runs = [
             r
             for sh in prs.slides[5].shapes
@@ -783,6 +796,7 @@ class EvaluadorGTMTests(unittest.TestCase):
             if "1. Distribución" in r.text
         ]
         self.assertTrue(title_runs and title_runs[0].font.name == "Arial Black")
+        self.assertEqual(title_runs[0].font.size.pt, 17)
         footer_runs = [
             r
             for sh in prs.slides[5].shapes
@@ -792,6 +806,7 @@ class EvaluadorGTMTests(unittest.TestCase):
             if r.text.startswith("Fuente:")
         ]
         self.assertTrue(footer_runs and footer_runs[0].font.name == "Arial")
+        self.assertEqual(footer_runs[0].text, "Fuente: Portafolio Clients Projects - Ejecutando, En Espera")
 
     def test_fecha_ultimo_informe_31_day_rule(self) -> None:
         buf = io.StringIO()
@@ -1413,6 +1428,8 @@ class EvaluadorGTMTests(unittest.TestCase):
 
         # 4 start + 1 chart + 3 end = 8 slides; Slide 6 is index -3
         self.assertEqual(len(prs.slides), 8)
+        chart_texts = "\n".join(sh.text for sh in prs.slides[4].shapes if sh.has_text_frame)
+        self.assertIn("Fuente: Portafolio SAP Projects - Todos los estados", chart_texts)
         survey_slide = prs.slides[-3]
         survey_texts = "\n".join(
             sh.text for sh in survey_slide.shapes if sh.has_text_frame

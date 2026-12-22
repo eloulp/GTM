@@ -284,10 +284,48 @@ def _format_tipo_label(tipo_trabajo: str) -> str:
     return tipo_map.get(tipo_trabajo, str(tipo_trabajo))
 
 
-def _format_source_footer(prev_label: str, curr_label: str) -> str:
-    if prev_label and prev_label != "Sin anterior":
-        return f"Fuente: Corte {prev_label} vs Corte {curr_label}"
-    return f"Fuente: Corte {curr_label}"
+def _format_estado_footer_label(estado: str | list[str]) -> str:
+    if isinstance(estado, (list, tuple)):
+        cleaned = [str(e).strip() for e in estado if str(e).strip()]
+        if not cleaned:
+            return "Sin estado"
+        if "__ALL__" in cleaned:
+            return "Todos los estados"
+        cleaned = [e for e in cleaned if e != "__NONE__"]
+        return ", ".join(cleaned) if cleaned else "Sin estado"
+    raw = str(estado or "").strip()
+    if not raw or raw == "__ALL__":
+        return "Todos los estados"
+    if raw == "__NONE__":
+        return "Sin estado"
+    return raw
+
+
+def _format_source_footer(portafolio: str | list[str], estado: str | list[str]) -> str:
+    """Format bottom-left source footer as 'Fuente: <Portafolio> - <Estado>'."""
+    port_label = _format_portfolio_cover_name(portafolio)
+    estado_label = _format_estado_footer_label(estado)
+    return f"Fuente: {port_label} - {estado_label}"
+
+
+_PORTFOLIO_PREFIX_RE = re.compile(
+    r"\b0[1-5]\s+(Clients Projects|SAP Projects|Staffing Services|HH In-house Projects|Cell Initiatives)\b"
+)
+_TABLE_PART_RE = re.compile(r"\s*(\(Parte\s+\d+/\d+\))\s*$")
+
+
+def _sanitize_internal_slide_title(title: str) -> str:
+    """Remove portfolio numeric prefixes and parentheses from slide titles, keeping '(Parte X/Y)'."""
+    raw = str(title or "").strip()
+    part_suffix = ""
+    part_match = _TABLE_PART_RE.search(raw)
+    if part_match:
+        part_suffix = f" {part_match.group(1)}"
+        raw = raw[: part_match.start()].strip()
+    raw = re.sub(r"\s*\([^)]*\)", "", raw)
+    raw = _PORTFOLIO_PREFIX_RE.sub(r"\1", raw)
+    raw = re.sub(r"\s{2,}", " ", raw).strip()
+    return f"{raw}{part_suffix}".strip()
 
 
 def _format_cover_date_dmy(label: str) -> str:
@@ -553,18 +591,19 @@ def _add_internal_chrome(
     subtitle: str,
     source_footer: str,
 ) -> None:
-    """Render 5.jpg background with Arial Black title, Arial subtitle, and bottom-left source footer."""
+    """Render 5.jpg background with Arial Black 17 title, Arial subtitle, and bottom-left source footer."""
     _add_bg_image(slide, INTERNAL_BG_IMAGE, fallback_color=BG_LIGHT)
 
-    title_font_pt = 15 if len(title) > 72 else 17
+    clean_title = _sanitize_internal_slide_title(title)
+    is_two_line_title = len(clean_title) > 76
     _add_textbox(
         slide,
         Inches(0.50),
-        Inches(0.34),
+        Inches(0.24 if is_two_line_title else 0.34),
         Inches(12.33),
-        Inches(0.44),
-        title,
-        font_size=title_font_pt,
+        Inches(0.62 if is_two_line_title else 0.44),
+        clean_title,
+        font_size=17,
         bold=False,
         color=SYBVEN_BLUE,
         font_name=FONT_TITLE,
@@ -573,9 +612,9 @@ def _add_internal_chrome(
         _add_textbox(
             slide,
             Inches(0.50),
-            Inches(0.76),
+            Inches(0.88 if is_two_line_title else 0.76),
             Inches(12.33),
-            Inches(0.32),
+            Inches(0.26 if is_two_line_title else 0.32),
             subtitle,
             font_size=10,
             color=TEXT_MUTED,
@@ -618,7 +657,7 @@ def _add_kpi_cover_slide(
         Inches(11.6),
         Inches(0.65),
         "SybFuture GTM VSA – Inspección de Portafolio",
-        font_size=24,
+        font_size=17,
         bold=False,
         color=SYBVEN_BLUE,
         font_name=FONT_TITLE,
@@ -1384,7 +1423,7 @@ def build_pptx_bytes(payload: dict[str, Any]) -> bytes:
     kpis = payload.get("kpis") or {}
 
     generated_at = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
-    source_footer = _format_source_footer(prev_label, curr_label)
+    source_footer = _format_source_footer(portafolio, estado)
 
     prs = Presentation()
     prs.slide_width = SLIDE_W
