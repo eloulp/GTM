@@ -221,7 +221,7 @@ Construye presentaciones `13.333" × 7.5"` usando las plantillas corporativas en
   - **Diapositiva 1 (`1.jpg`):** título alineado a la izquierda con `Inspección de Portafolios` (Arial Black 14 pt), nombre del portafolio exportado en Arial Black 36 pt (`Portafolio Completo`, `Portafolio Clients Projects`, etc.) y rango de fechas `Desde DD/MM/YYYY Hasta DD/MM/YYYY` (o `Corte DD/MM/YYYY` si no hay periodo previo), sin prefijo `Fuente:`.
   - **Diapositiva 2 (`2.jpg`):** título `¿Para qué?` (Arial Black 28 pt) y texto estratégico con viñetas (Arial 14 pt) personalizado dinámicamente con el portafolio exportado.
   - **Diapositiva 3 (`3.jpg`):** lema centrado en Arial 21 pt negrita sobre *Corporate Services Evolution*.
-  - **Diapositiva 4 (`4.jpg`):** lámina fija a pantalla completa.
+  - **Diapositiva 4 (`4.jpg`):** título `Agenda` (Arial Black 36 pt) y los 4 bloques alineados a sus iconos en Arial 14 pt negrita (`Métricas actuales <Portafolio>`, `Exposición de Briefings`, `Preguntas y Respuestas`, `Próximos Pasos`).
 - **Lámina resumen KPI opcional (`include_cover`, sobre `5.jpg`):** título `SybFuture GTM VSA – Inspección de Portafolio`, tarjeta con comparativa y filtros aplicados, 4 tarjetas KPI y línea `Fuente:` abajo a la izquierda (respetando el logo Sybven incluido en `5.jpg`).
 - **Láminas de gráficas (`_add_chart_slide`, sobre `5.jpg`):** soporta `single`, `side_by_side`, `grid_2x2` y `estado_general`. En Vista 5 en modo `Top 10`, usa `chart_title` (`5. Top 10 · Esfuerzo Invertido por Periodo`).
 - **Tablas nativas paginadas (`_paginate_table_rows`, `_add_table_slides_for_tables`, sobre `5.jpg`):**

@@ -24,11 +24,11 @@ BASE_DIR = Path(__file__).resolve().parent
 LOGO_PATH = BASE_DIR / "static" / "sybven-logo.png"
 PPT_IMG_DIR = BASE_DIR / "PPT_IMG"
 
-START_FIXED_SLIDES = ("4.jpg",)
 END_FIXED_SLIDES = ("7.jpg", "8.jpg")
 PORTADA_BG_IMAGE = "1.jpg"
 PURPOSE_BG_IMAGE = "2.jpg"
 CORPORATE_BG_IMAGE = "3.jpg"
+AGENDA_BG_IMAGE = "4.jpg"
 INTERNAL_BG_IMAGE = "5.jpg"
 SURVEY_BG_IMAGE = "6.jpg"
 
@@ -500,6 +500,50 @@ def _add_corporate_slide(prs: Presentation) -> None:
         align=PP_ALIGN.CENTER,
         font_name=FONT_BODY,
     )
+
+
+AGENDA_TEXT_COLOR = RGBColor(0x24, 0x26, 0x27)
+
+
+def _add_agenda_slide(prs: Presentation, *, portafolio: str | list[str]) -> None:
+    """Render Slide 4 over 4.jpg with 'Agenda' title and 4 icon-aligned labels (Arial 14 bold)."""
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    _add_bg_image(slide, AGENDA_BG_IMAGE, fallback_color=BG_LIGHT)
+
+    _add_textbox(
+        slide,
+        Inches(5.085),
+        Inches(0.54),
+        Inches(4.00),
+        Inches(0.65),
+        "Agenda",
+        font_size=36,
+        bold=False,
+        color=SYBVEN_BLUE,
+        align=PP_ALIGN.CENTER,
+        font_name=FONT_TITLE,
+    )
+
+    agenda_items: tuple[tuple[float, float, str], ...] = (
+        (2.719, 2.50, f"Métricas actuales\n{_format_purpose_portfolio_phrase(portafolio)}"),
+        (5.236, 2.40, "Exposición de Briefings"),
+        (7.746, 2.20, "Preguntas y\nRespuestas"),
+        (10.236, 2.20, "Próximos Pasos"),
+    )
+    for center_x, col_w, label in agenda_items:
+        _add_textbox(
+            slide,
+            Inches(center_x - col_w / 2),
+            Inches(3.26),
+            Inches(col_w),
+            Inches(0.95),
+            label,
+            font_size=14,
+            bold=True,
+            color=AGENDA_TEXT_COLOR,
+            align=PP_ALIGN.CENTER,
+            font_name=FONT_BODY,
+        )
 
 
 def _add_internal_chrome(
@@ -1348,7 +1392,7 @@ def build_pptx_bytes(payload: dict[str, Any]) -> bytes:
     prs.slide_height = SLIDE_H
     _set_theme_hyperlink_white(prs)
 
-    # Opening slides: 1.jpg (cover), 2.jpg (¿Para qué?), 3.jpg (Corporate), 4.jpg (fixed)
+    # Opening slides: 1.jpg (cover), 2.jpg (¿Para qué?), 3.jpg (Corporate), 4.jpg (Agenda)
     _add_title_cover_slide(
         prs,
         portafolio=portafolio,
@@ -1357,8 +1401,7 @@ def build_pptx_bytes(payload: dict[str, Any]) -> bytes:
     )
     _add_purpose_slide(prs, portafolio=portafolio)
     _add_corporate_slide(prs)
-    for img_name in START_FIXED_SLIDES:
-        _add_fixed_image_slide(prs, img_name)
+    _add_agenda_slide(prs, portafolio=portafolio)
 
     if include_cover:
         _add_kpi_cover_slide(

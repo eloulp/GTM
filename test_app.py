@@ -582,6 +582,27 @@ class EvaluadorGTMTests(unittest.TestCase):
         self.assertEqual(slide2_runs[0].font.name, "Arial")
         self.assertEqual(slide2_runs[0].font.size.pt, 21)
         self.assertTrue(slide2_runs[0].font.bold)
+        # Slide 3 (4.jpg): Agenda (Arial Black 36) + 4 icon labels (Arial 14 bold)
+        slide3_texts = "\n".join(sh.text for sh in prs.slides[3].shapes if sh.has_text_frame)
+        self.assertIn("Agenda", slide3_texts)
+        self.assertIn("Métricas actuales\nPortafolio Completo", slide3_texts)
+        self.assertIn("Exposición de Briefings", slide3_texts)
+        self.assertIn("Preguntas y\nRespuestas", slide3_texts)
+        self.assertIn("Próximos Pasos", slide3_texts)
+        slide3_runs = [
+            r
+            for sh in prs.slides[3].shapes
+            if sh.has_text_frame
+            for p in sh.text_frame.paragraphs
+            for r in p.runs
+        ]
+        agenda_title_run = next(r for r in slide3_runs if r.text == "Agenda")
+        self.assertEqual(agenda_title_run.font.name, "Arial Black")
+        self.assertEqual(agenda_title_run.font.size.pt, 36)
+        agenda_lbl_run = next(r for r in slide3_runs if r.text == "Exposición de Briefings")
+        self.assertEqual(agenda_lbl_run.font.name, "Arial")
+        self.assertEqual(agenda_lbl_run.font.size.pt, 14)
+        self.assertTrue(agenda_lbl_run.font.bold)
         # Slide 4 (5.jpg KPI cover): Inspección de Portafolio + Fuente
         slide4_texts = "\n".join(sh.text for sh in prs.slides[4].shapes if sh.has_text_frame)
         self.assertIn("Inspección de Portafolio", slide4_texts)
@@ -739,6 +760,10 @@ class EvaluadorGTMTests(unittest.TestCase):
             "Fortalecer nuestra visión de dueño en el Portafolio Clients Projects, mientras aseguramos:",
             purpose_texts,
         )
+        agenda_texts = "\n".join(
+            sh.text for sh in prs.slides[3].shapes if sh.has_text_frame
+        )
+        self.assertIn("Métricas actuales\nPortafolio Clients Projects", agenda_texts)
         cover_texts = "\n".join(
             sh.text for sh in prs.slides[4].shapes if sh.has_text_frame
         )
