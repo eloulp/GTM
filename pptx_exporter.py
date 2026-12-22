@@ -6,12 +6,13 @@ import base64
 import datetime as dt
 import io
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import qrcode
 from lxml import etree
-from PIL import Image
+from PIL import Image, ImageFont
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -584,6 +585,29 @@ def _add_agenda_slide(prs: Presentation, *, portafolio: str | list[str]) -> None
         )
 
 
+@lru_cache(maxsize=1)
+def _get_arial_black_17_font() -> Any:
+    """Load Arial Black at 170pt (10x scale) for accurate single-line width measurement."""
+    for candidate in (
+        r"C:\Windows\Fonts\ariblk.ttf",
+        "/usr/share/fonts/truetype/msttcorefonts/ariblk.ttf",
+    ):
+        if Path(candidate).exists():
+            try:
+                return ImageFont.truetype(candidate, 170)
+            except OSError:
+                pass
+    return None
+
+
+def _title_wraps_two_lines(title: str, max_width_in: float = 12.25) -> bool:
+    """Return True only when an Arial Black 17pt title genuinely wraps onto two lines."""
+    font = _get_arial_black_17_font()
+    if font is not None:
+        return float(font.getlength(title)) > max_width_in * 720.0
+    return len(title) > 96
+
+
 def _add_internal_chrome(
     slide: Any,
     *,
@@ -591,35 +615,46 @@ def _add_internal_chrome(
     subtitle: str,
     source_footer: str,
 ) -> None:
-    """Render 5.jpg background with Arial Black 17 title, Arial subtitle, and bottom-left source footer."""
+    """Render 5.jpg background with unified Arial Black 17 title + Arial subtitle header and source footer."""
     _add_bg_image(slide, INTERNAL_BG_IMAGE, fallback_color=BG_LIGHT)
 
     clean_title = _sanitize_internal_slide_title(title)
-    is_two_line_title = len(clean_title) > 76
-    _add_textbox(
-        slide,
+    is_two_line_title = _title_wraps_two_lines(clean_title)
+    header_tb = slide.shapes.add_textbox(
         Inches(0.50),
-        Inches(0.24 if is_two_line_title else 0.34),
+        Inches(0.22 if is_two_line_title else 0.34),
         Inches(12.33),
-        Inches(0.62 if is_two_line_title else 0.44),
-        clean_title,
-        font_size=17,
-        bold=False,
-        color=SYBVEN_BLUE,
-        font_name=FONT_TITLE,
+        Inches(0.92 if is_two_line_title else 0.78),
     )
+    tf = header_tb.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = MSO_ANCHOR.TOP
+    tf.margin_left = Inches(0.04)
+    tf.margin_right = Inches(0.04)
+    tf.margin_top = Inches(0.02)
+    tf.margin_bottom = Inches(0.02)
+
+    p_title = tf.paragraphs[0]
+    p_title.alignment = PP_ALIGN.LEFT
+    p_title.space_after = Pt(4 if subtitle else 0)
+    r_title = p_title.add_run()
+    r_title.text = clean_title
+    r_title.font.name = FONT_TITLE
+    r_title.font.size = Pt(17)
+    r_title.font.bold = False
+    r_title.font.color.rgb = SYBVEN_BLUE
+
     if subtitle:
-        _add_textbox(
-            slide,
-            Inches(0.50),
-            Inches(0.88 if is_two_line_title else 0.76),
-            Inches(12.33),
-            Inches(0.26 if is_two_line_title else 0.32),
-            subtitle,
-            font_size=10,
-            color=TEXT_MUTED,
-            font_name=FONT_BODY,
-        )
+        p_sub = tf.add_paragraph()
+        p_sub.alignment = PP_ALIGN.LEFT
+        p_sub.space_before = Pt(0)
+        p_sub.space_after = Pt(0)
+        r_sub = p_sub.add_run()
+        r_sub.text = subtitle
+        r_sub.font.name = FONT_BODY
+        r_sub.font.size = Pt(10)
+        r_sub.font.bold = False
+        r_sub.font.color.rgb = TEXT_MUTED
 
     _add_textbox(
         slide,

@@ -619,6 +619,19 @@ class EvaluadorGTMTests(unittest.TestCase):
         self.assertEqual(kpi_title_run.font.size.pt, 26)
         slide8_texts = "\n".join(sh.text for sh in prs.slides[8].shapes if sh.has_text_frame)
         self.assertIn("(Parte 1/2)", slide8_texts)
+        # Verify 88-char title keeps single-line top position & unified header box (no extra gap)
+        from pptx.util import Inches
+        from pptx_exporter import _title_wraps_two_lines
+        self.assertFalse(
+            _title_wraps_two_lines(
+                "13. Estado General y Estado de Inversión - Portafolio SAP Projects · Detalle (Parte 1/6)"
+            )
+        )
+        slide5_hdr = next(sh for sh in prs.slides[5].shapes if sh.has_text_frame and "1. Distribución" in sh.text)
+        slide8_hdr = next(sh for sh in prs.slides[8].shapes if sh.has_text_frame and "(Parte 1/2)" in sh.text)
+        self.assertEqual(slide5_hdr.top, Inches(0.34))
+        self.assertEqual(slide8_hdr.top, Inches(0.34))
+        self.assertEqual(len(slide8_hdr.text_frame.paragraphs), 2)
         detail_table = next(sh.table for sh in prs.slides[8].shapes if sh.has_table)
         self.assertEqual(detail_table.cell(0, 4).text, "Estado")
         self.assertEqual(detail_table.cell(1, 4).text, "Ejecutando")
