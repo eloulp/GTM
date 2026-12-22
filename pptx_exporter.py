@@ -1265,15 +1265,14 @@ def _add_survey_slide(
 
     port_label = _format_portfolio_cover_name(portafolio)
     title_text = f"Medición del Nivel de Satisfacción {port_label}"
-    title_pt = 18 if len(title_text) > 72 else (21 if len(title_text) > 54 else 24)
     _add_textbox(
         slide,
         Inches(0.45),
-        Inches(0.85),
+        Inches(0.70),
         Inches(12.43),
-        Inches(0.75),
+        Inches(1.15),
         title_text,
-        font_size=title_pt,
+        font_size=28,
         bold=False,
         color=WHITE,
         align=PP_ALIGN.CENTER,
@@ -1281,7 +1280,7 @@ def _add_survey_slide(
     )
 
     clean_url = (survey_url or "").strip()
-    tb = slide.shapes.add_textbox(Inches(1.10), Inches(1.95), Inches(11.13), Inches(0.95))
+    tb = slide.shapes.add_textbox(Inches(0.65), Inches(1.95), Inches(12.03), Inches(1.25))
     tf = tb.text_frame
     tf.word_wrap = True
     tf.margin_left = Inches(0.04)
@@ -1295,7 +1294,7 @@ def _add_survey_slide(
         r1 = p1.add_run()
         r1.text = "A continuación, enlace y código QR para el registro de la valoración respecto a la"
         r1.font.name = FONT_BODY
-        r1.font.size = Pt(14)
+        r1.font.size = Pt(18)
         r1.font.color.rgb = WHITE
 
         p2 = tf.add_paragraph()
@@ -1303,13 +1302,13 @@ def _add_survey_slide(
         r2_prefix = p2.add_run()
         r2_prefix.text = "sesión: "
         r2_prefix.font.name = FONT_BODY
-        r2_prefix.font.size = Pt(14)
+        r2_prefix.font.size = Pt(18)
         r2_prefix.font.color.rgb = WHITE
 
         r2_url = p2.add_run()
         r2_url.text = clean_url
         r2_url.font.name = FONT_BODY
-        r2_url.font.size = Pt(12 if len(clean_url) > 72 else 14)
+        r2_url.font.size = Pt(15 if len(clean_url) > 95 else 18)
         r2_url.font.underline = True
         r2_url.font.color.rgb = WHITE
         r2_url.hyperlink.address = clean_url
@@ -1317,7 +1316,7 @@ def _add_survey_slide(
         qr_bytes = _generate_qr_png_bytes(clean_url)
         qr_size = Inches(2.56)
         qr_left = (SLIDE_W - qr_size) // 2
-        qr_top = Inches(3.21)
+        qr_top = Inches(3.40)
         slide.shapes.add_picture(
             io.BytesIO(qr_bytes),
             qr_left,
@@ -1331,7 +1330,7 @@ def _add_survey_slide(
         r1 = p1.add_run()
         r1.text = "Aún no se ha configurado un enlace de encuesta para este portafolio."
         r1.font.name = FONT_BODY
-        r1.font.size = Pt(14)
+        r1.font.size = Pt(18)
         r1.font.color.rgb = WHITE
 
         p2 = tf.add_paragraph()
@@ -1339,7 +1338,7 @@ def _add_survey_slide(
         r2 = p2.add_run()
         r2.text = "Configúralo desde el ícono de engranaje (⚙) para generar el enlace y código QR automáticamente."
         r2.font.name = FONT_BODY
-        r2.font.size = Pt(12)
+        r2.font.size = Pt(15)
         r2.font.color.rgb = WHITE
 
 

@@ -227,7 +227,7 @@ Construye presentaciones `13.333" × 7.5"` usando las plantillas corporativas en
 - **Tablas nativas paginadas (`_paginate_table_rows`, `_add_table_slides_for_tables`, sobre `5.jpg`):**
   - Soporta tablas pivote opcionales (`include_tables=True`) y las tablas detalle obligatorias (`detail_tables`) de **Vista 5** (`kind="esfuerzo_detail"` — 11 columnas con comparativa incluyendo `Presupuesto (% cons.)` y `Estimado restante` con `> Presupuesto`) y **Vista 13** (`kind="estado_general_detail"` — 13 columnas combinando días e indicador de caracteres en `Informe (31d)`, ej. `10 d · 140c` en verde, `10 d · ⚠ 28c` en ámbar, `322 d · 140c` en rojo y `No aplica` en gris neutro).
 - **Bloque de cierre (`6.jpg`–`8.jpg`):**
-  - **Diapositiva 6 (`6.jpg`):** título dinámico `Medición del Nivel de Satisfacción <Portafolio>`, enlace configurado en blanco (`_set_theme_hyperlink_white` fija `a:hlink`/`a:folHlink` del tema a `FFFFFF`) con hipervínculo real y código **QR** generado dinámicamente en PNG con `qrcode`.
+  - **Diapositiva 6 (`6.jpg`):** título dinámico `Medición del Nivel de Satisfacción <Portafolio>` en Arial Black 28 pt, texto descriptivo y enlace configurado en Arial 18 pt blanco (`_set_theme_hyperlink_white` fija `a:hlink`/`a:folHlink` del tema a `FFFFFF`) con hipervínculo real y código **QR** generado dinámicamente en PNG con `qrcode`.
   - **Diapositivas 7 y 8 (`7.jpg`, `8.jpg`):** láminas fijas de cierre.
 
 ---

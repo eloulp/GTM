@@ -1419,6 +1419,23 @@ class EvaluadorGTMTests(unittest.TestCase):
         )
         self.assertIn("Medición del Nivel de Satisfacción Portafolio SAP Projects", survey_texts)
         self.assertIn("https://example.com/encuesta-sap", survey_texts)
+        survey_runs = [
+            r
+            for sh in survey_slide.shapes
+            if sh.has_text_frame
+            for p in sh.text_frame.paragraphs
+            for r in p.runs
+        ]
+        survey_title_run = next(
+            r for r in survey_runs if "Medición del Nivel de Satisfacción" in r.text
+        )
+        self.assertEqual(survey_title_run.font.name, "Arial Black")
+        self.assertEqual(survey_title_run.font.size.pt, 28)
+        survey_body_run = next(
+            r for r in survey_runs if "A continuación, enlace y código QR" in r.text
+        )
+        self.assertEqual(survey_body_run.font.name, "Arial")
+        self.assertEqual(survey_body_run.font.size.pt, 18)
         hyperlinks = [
             r.hyperlink.address
             for sh in survey_slide.shapes
