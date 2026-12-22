@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import re
 from collections import defaultdict
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -346,6 +347,16 @@ def _distinct_pivot(
     return {k: len(v) for k, v in buckets.items()}, len(overall)
 
 
+def _to_decimal(val: Any) -> Decimal:
+    """Convert numeric primitives into exact Decimal without binary float artifacts."""
+    if val is None or isinstance(val, bool):
+        return Decimal("0")
+    try:
+        return Decimal(str(val))
+    except InvalidOperation:
+        return Decimal("0")
+
+
 def _sum_pivot(
     rows: list[dict[str, Any]],
     group_field: str,
@@ -353,9 +364,9 @@ def _sum_pivot(
     *,
     include_blank_group: bool = False,
 ) -> tuple[dict[str, float], float]:
-    """Sum numeric value_field per group_field and compute true overall total."""
-    buckets: dict[str, float] = defaultdict(float)
-    overall = 0.0
+    """Sum numeric value_field per group_field and compute true exact overall total."""
+    buckets: dict[str, Decimal] = defaultdict(Decimal)
+    overall = Decimal("0")
 
     for r in rows:
         if not r.get("proyecto"):
@@ -365,11 +376,11 @@ def _sum_pivot(
             continue
         if not group_val:
             group_val = "(En blanco)"
-        val = float(r.get(value_field) or 0.0)
+        val = _to_decimal(r.get(value_field))
         buckets[group_val] += val
         overall += val
 
-    return {k: round(v, 2) for k, v in buckets.items()}, round(overall, 2)
+    return {k: float(v) for k, v in buckets.items()}, float(overall)
 
 
 def _merge_comparison(
@@ -400,13 +411,13 @@ def _merge_comparison(
             )
 
     def _fmt(v: int | float) -> int | float:
-        return round(float(v), round_decimals) if round_decimals is not None else v
+        return float(_to_decimal(v)) if round_decimals is not None else v
 
     table_rows: list[dict[str, Any]] = []
     for k in all_keys:
         pv = _fmt(prev_counts.get(k, 0))
         cv = _fmt(curr_counts.get(k, 0))
-        delta = _fmt(cv - pv)
+        delta = float(_to_decimal(cv) - _to_decimal(pv)) if round_decimals is not None else (cv - pv)
         pct = round((delta / pv) * 100, 1) if pv > 0 else (100.0 if cv > 0 else 0.0)
         row = {
             "label": k,
@@ -421,7 +432,11 @@ def _merge_comparison(
 
     prev_total_fmt = _fmt(prev_total)
     curr_total_fmt = _fmt(curr_total)
-    total_delta = _fmt(curr_total_fmt - prev_total_fmt)
+    total_delta = (
+        float(_to_decimal(curr_total_fmt) - _to_decimal(prev_total_fmt))
+        if round_decimals is not None
+        else (curr_total_fmt - prev_total_fmt)
+    )
     total_pct = round((total_delta / prev_total_fmt) * 100, 1) if prev_total_fmt > 0 else 0.0
 
     return {
@@ -930,8 +945,8 @@ def _aggregate_esfuerzo_by_project(rows: list[dict[str, Any]]) -> dict[tuple[str
             continue
         cli = (r.get("cliente") or "").strip()
         key = (proj, cli)
-        horas = float(r.get("horas_app3") or 0.0)
-        presup = float(r.get("presupuesto") or 0.0)
+        horas = _to_decimal(r.get("horas_app3"))
+        presup = _to_decimal(r.get("presupuesto"))
         existing = by_key.get(key)
         if existing is None:
             pais_iso2, pais_iso3 = resolve_country_codes(r.get("area_geografica"))
@@ -950,12 +965,12 @@ def _aggregate_esfuerzo_by_project(rows: list[dict[str, Any]]) -> dict[tuple[str
                 "project_manager": (r.get("project_manager") or "").strip(),
                 "estado": (r.get("estado") or "").strip(),
                 "ac_csm": sorted(sp for sp, val in (r.get("ac_csm") or {}).items() if val),
-                "horas_app3": horas,
-                "presupuesto": presup,
+                "horas_app3": float(horas),
+                "presupuesto": float(presup),
             }
         else:
-            existing["horas_app3"] += horas
-            existing["presupuesto"] += presup
+            existing["horas_app3"] = float(_to_decimal(existing["horas_app3"]) + horas)
+            existing["presupuesto"] = float(_to_decimal(existing["presupuesto"]) + presup)
             if r.get("estado") and r.get("estado") not in existing["estado"]:
                 existing["estado"] = f"{existing['estado']}, {r['estado']}" if existing["estado"] else r["estado"]
     return by_key
@@ -967,7 +982,7 @@ def _summarize_esfuerzo_group(items: list[dict[str, Any]]) -> dict[str, Any]:
         items,
         key=lambda x: (-x["delta_horas"], -x["horas_curr"], x["proyecto"].lower()),
     )
-    total_inc_pos = round(sum(x["delta_horas"] for x in items_sorted if x["delta_horas"] > 0), 2)
+    total_inc_pos = float(sum((_to_decimal(x["delta_horas"]) for x in items_sorted if x["delta_horas"] > 0), Decimal("0")))
     for idx, item in enumerate(items_sorted):
         item["rank"] = idx + 1
         item["en_top_10"] = idx < 10 and item["delta_horas"] > 0
@@ -983,10 +998,10 @@ def _summarize_esfuerzo_group(items: list[dict[str, Any]]) -> dict[str, Any]:
         "con_incremento_count": sum(1 for x in items_sorted if x["delta_horas"] > 0),
         "sin_incremento_count": sum(1 for x in items_sorted if x["delta_horas"] == 0),
         "decremento_count": sum(1 for x in items_sorted if x["delta_horas"] < 0),
-        "total_delta_horas": round(sum(x["delta_horas"] for x in items_sorted), 2),
+        "total_delta_horas": float(sum((_to_decimal(x["delta_horas"]) for x in items_sorted), Decimal("0"))),
         "total_incremento_positivo": total_inc_pos,
-        "total_horas_prev": round(sum(x["horas_prev"] for x in items_sorted), 2),
-        "total_horas_curr": round(sum(x["horas_curr"] for x in items_sorted), 2),
+        "total_horas_prev": float(sum((_to_decimal(x["horas_prev"]) for x in items_sorted), Decimal("0"))),
+        "total_horas_curr": float(sum((_to_decimal(x["horas_curr"]) for x in items_sorted), Decimal("0"))),
     }
 
 
@@ -1026,10 +1041,12 @@ def _build_esfuerzo_invertido_view(
         acum_proy: list[dict[str, Any]] = []
         acum_serv: list[dict[str, Any]] = []
         for entry in curr_map.values():
-            h_curr = round(entry["horas_app3"], 2)
-            presup = round(entry["presupuesto"], 2)
+            h_curr_dec = _to_decimal(entry["horas_app3"])
+            presup_dec = _to_decimal(entry["presupuesto"])
+            h_curr = float(h_curr_dec)
+            presup = float(presup_dec)
             pct_presup = round((h_curr / presup) * 100, 1) if presup > 0 else None
-            horas_rest = round(presup - h_curr, 2) if presup > 0 else None
+            horas_rest = float(presup_dec - h_curr_dec) if presup > 0 else None
             row_item = {
                 **entry,
                 "horas_prev": 0.0,
@@ -1063,8 +1080,10 @@ def _build_esfuerzo_invertido_view(
     new_serv: list[dict[str, Any]] = []
 
     for key, curr_entry in curr_map.items():
-        h_curr = round(curr_entry["horas_app3"], 2)
-        presup = round(curr_entry["presupuesto"], 2)
+        h_curr_dec = _to_decimal(curr_entry["horas_app3"])
+        presup_dec = _to_decimal(curr_entry["presupuesto"])
+        h_curr = float(h_curr_dec)
+        presup = float(presup_dec)
         pct_presup = round((h_curr / presup) * 100, 1) if presup > 0 else None
         prev_entry = prev_map.get(key)
 
@@ -1072,7 +1091,7 @@ def _build_esfuerzo_invertido_view(
             prev_unfiltered = prev_all_map.get(key)
             if prev_unfiltered is not None:
                 motivo = f"Ingreso al filtro ({prev_unfiltered.get('estado') or 'Sin estado'} → {curr_entry.get('estado') or 'Sin estado'})"
-                h_prev_ref = round(prev_unfiltered["horas_app3"], 2)
+                h_prev_ref = float(_to_decimal(prev_unfiltered["horas_app3"]))
             else:
                 motivo = "Nuevo en el corte"
                 h_prev_ref = 0.0
@@ -1091,9 +1110,11 @@ def _build_esfuerzo_invertido_view(
                 new_serv.append(new_item)
             continue
 
-        h_prev = round(prev_entry["horas_app3"], 2)
-        delta_h = round(h_curr - h_prev, 2)
-        horas_rest: float | None = round(presup - h_curr, 2) if presup > 0 else None
+        h_prev_dec = _to_decimal(prev_entry["horas_app3"])
+        h_prev = float(h_prev_dec)
+        delta_h_dec = h_curr_dec - h_prev_dec
+        delta_h = float(delta_h_dec)
+        horas_rest: float | None = float(presup_dec - h_curr_dec) if presup > 0 else None
         periodos_rest: float | None = None
         if presup > 0 and delta_h > 0:
             restante = presup - h_curr

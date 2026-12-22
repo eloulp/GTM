@@ -1228,7 +1228,7 @@ def _add_table_slides_for_tables(
                     and restante_col is not None
                     and col_idx == restante_col
                 ):
-                    if "> Presupuesto" in text_str or text_str == "0 h restantes":
+                    if "> Presupuesto" in text_str or text_str in ("0 h restantes", "0,00 h restantes", "0.00 h restantes"):
                         restante_style = (RED_BG, RED)
                     elif text_str.endswith("restantes"):
                         restante_style = (GREEN_BG, GREEN)

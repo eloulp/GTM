@@ -1481,6 +1481,68 @@ class EvaluadorGTMTests(unittest.TestCase):
         pics = [sh for sh in survey_slide.shapes if sh.shape_type == 13]
         self.assertEqual(len(pics), 2)  # 6.jpg background + generated QR PNG
 
+    def test_exact_decimal_hours_no_rounding(self) -> None:
+        buf_prev = io.StringIO()
+        wp = csv.writer(buf_prev, delimiter=";")
+        wp.writerow(["Proyecto", "Cliente", "Estado", "Tipo de trabajo", "Tipo de Contratación", "Horas APP3", "Presupuesto"])
+        wp.writerow(["P1", "C1", "Ejecutando", "Proyecto", "Full Scope", "0,25", "10,00"])
+        wp.writerow(["P2", "C1", "Ejecutando", "Proyecto", "Full Scope", "0,75", "10,00"])
+        wp.writerow(["S1", "C2", "Ejecutando", "Servicio", "Bolsa", "2,50", "5,00"])
+
+        buf_curr = io.StringIO()
+        wc = csv.writer(buf_curr, delimiter=";")
+        wc.writerow(["Proyecto", "Cliente", "Estado", "Tipo de trabajo", "Tipo de Contratación", "Horas APP3", "Presupuesto"])
+        wc.writerow(["P1", "C1", "Ejecutando", "Proyecto", "Full Scope", "0,50", "10,00"])
+        wc.writerow(["P2", "C1", "Ejecutando", "Proyecto", "Full Scope", "1,50", "10,00"])
+        wc.writerow(["S1", "C2", "Ejecutando", "Servicio", "Bolsa", "12,75", "15,00"])
+
+        p_prev = parse_tabular_bytes(buf_prev.getvalue().encode("utf-8"), "p_dec.csv")
+        p_curr = parse_tabular_bytes(buf_curr.getvalue().encode("utf-8"), "c_dec.csv")
+        db.insert_corte_with_rows(
+            fecha_corte="2026-11-02",
+            nombre_archivo="p_dec.csv",
+            fecha_subida="2026-11-02 10:00:00",
+            columnas=p_prev["headers"],
+            ac_csm_cols=p_prev["ac_csm_cols"],
+            registros=p_prev["registros"],
+            db_path=self.test_db,
+        )
+        db.insert_corte_with_rows(
+            fecha_corte="2026-11-09",
+            nombre_archivo="c_dec.csv",
+            fecha_subida="2026-11-09 10:00:00",
+            columnas=p_curr["headers"],
+            ac_csm_cols=p_curr["ac_csm_cols"],
+            registros=p_curr["registros"],
+            db_path=self.test_db,
+        )
+
+        dash = build_dashboard_payload(mode="personalizada", db_path=self.test_db)
+        tc_esf = dash["views"]["tipo_contratacion"]["esfuerzo"]
+        tc_rows = {r["label"]: r for r in tc_esf["rows"]}
+        # 0.25 + 0.75 = 1.00; 0.50 + 1.50 = 2.00; 2.50 -> 12.75 = +10.25
+        self.assertEqual(tc_rows["Full Scope"]["prev"], 1.0)
+        self.assertEqual(tc_rows["Full Scope"]["curr"], 2.0)
+        self.assertEqual(tc_rows["Full Scope"]["delta"], 1.0)
+        self.assertEqual(tc_rows["Bolsa"]["prev"], 2.5)
+        self.assertEqual(tc_rows["Bolsa"]["curr"], 12.75)
+        self.assertEqual(tc_rows["Bolsa"]["delta"], 10.25)
+        self.assertEqual(tc_esf["prev_total"], 3.5)
+        self.assertEqual(tc_esf["curr_total"], 14.75)
+        self.assertEqual(tc_esf["total_delta"], 11.25)
+
+        esf = dash["views"]["esfuerzo_invertido"]
+        self.assertEqual(esf["proyectos"]["total_horas_prev"], 1.0)
+        self.assertEqual(esf["proyectos"]["total_horas_curr"], 2.0)
+        self.assertEqual(esf["proyectos"]["total_delta_horas"], 1.0)
+        self.assertEqual(esf["servicios"]["total_horas_prev"], 2.5)
+        self.assertEqual(esf["servicios"]["total_horas_curr"], 12.75)
+        self.assertEqual(esf["servicios"]["total_delta_horas"], 10.25)
+
+        app_js = (Path(__file__).resolve().parent / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertNotIn("decimals: 0", app_js)
+        self.assertIn("function formatHours(val, { decimals = 2, withUnit = true } = {})", app_js)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

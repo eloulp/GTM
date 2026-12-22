@@ -486,18 +486,16 @@ const TABLE_CROSSFILTER_META = {
   "tbl-estado-inv": { title: "13. Distribución por Estado", field: "estado_inv_actual", prevField: "estado_inv_anterior", useAllEstados: true, getDataset: (d) => d.views.estado_general.estados_inversion },
 };
 
-function formatHours(val, { decimals = 1, withUnit = true } = {}) {
+function formatHours(val, { decimals = 2, withUnit = true } = {}) {
   const num = Number(val || 0);
-  const abs = Math.abs(num);
-  const useDecimals = abs > 0 && abs < 10 ? Math.max(decimals, 2) : (Number.isInteger(num) ? 0 : decimals);
   const formatted = num.toLocaleString("es-ES", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: useDecimals,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   });
   return withUnit ? `${formatted} h` : formatted;
 }
 
-function formatSignedHours(val, { decimals = 1, withUnit = true } = {}) {
+function formatSignedHours(val, { decimals = 2, withUnit = true } = {}) {
   const num = Number(val || 0);
   const base = formatHours(num, { decimals, withUnit });
   return num > 0 ? `+${base}` : base;
@@ -1331,7 +1329,7 @@ function formatEsfuerzoRestante(r) {
     return { text: `${exc} > Presupuesto`, barSuffix: `${exc} > Presupuesto`, state: "excedida" };
   }
   if (r.horas_restantes === 0) {
-    return { text: "0 h restantes", barSuffix: "0 h restantes", state: "excedida" };
+    return { text: "0,00 h restantes", barSuffix: "0,00 h restantes", state: "excedida" };
   }
   const rest = formatHours(r.horas_restantes);
   const near =
@@ -2482,9 +2480,9 @@ function renderCompareBar(elId, dataset, prevTitle, currTitle, hasPrev, horizont
   const prevTotal = dataset.prev_total ?? 0;
   const currTotal = dataset.curr_total ?? 0;
   const maxVal = Math.max(0, ...(hasPrev ? prevVals : []), ...currVals);
-  const fmtVal = (v) => (isHours ? formatHours(v, { decimals: 0 }) : String(v));
-  const prevTotalTxt = isHours ? formatHours(prevTotal, { decimals: 0 }) : String(prevTotal);
-  const currTotalTxt = isHours ? formatHours(currTotal, { decimals: 0 }) : String(currTotal);
+  const fmtVal = (v) => (isHours ? formatHours(v) : String(v));
+  const prevTotalTxt = isHours ? formatHours(prevTotal) : String(prevTotal);
+  const currTotalTxt = isHours ? formatHours(currTotal) : String(currTotal);
 
   const dynHeight = horizontal ? Math.max(340, labels.length * 28 + 98) : 395;
   const el = document.getElementById(elId);
@@ -2607,7 +2605,7 @@ function renderPieChart(elId, dataset, title, isDonut, tableWrapId = "", opts = 
   const labels = dataset.labels || [];
   const values = dataset.curr_values || [];
   const currTotal = dataset.curr_total ?? 0;
-  const totalTxt = isHours ? formatHours(currTotal, { decimals: 0 }) : String(currTotal);
+  const totalTxt = isHours ? formatHours(currTotal) : String(currTotal);
   const pieTrace = {
     type: "pie",
     labels,
@@ -2618,7 +2616,7 @@ function renderPieChart(elId, dataset, title, isDonut, tableWrapId = "", opts = 
     marker: { colors: PALETTE },
   };
   if (isHours) {
-    pieTrace.text = values.map((v) => formatHours(v, { decimals: 0 }));
+    pieTrace.text = values.map((v) => formatHours(v));
     pieTrace.hovertemplate = "%{label}<br>%{text} (%{percent})<extra></extra>";
   }
   Plotly.newPlot(
@@ -2972,7 +2970,7 @@ const VIEW_EXPORT_CATALOG = [
     id: "sec-contratacion",
     title: "4. Tipo de Contratación de Proyectos y Servicios",
     subtitle: (p, c, d, hasPrev) =>
-      `Recuento SPP (${formatExportTotalText(d.views.tipo_contratacion, hasPrev)}) · Esfuerzo Invertido (${formatHours(d.views.tipo_contratacion.esfuerzo?.curr_total ?? 0, { decimals: 0 })}) · ${hasPrev ? `${p} vs ${c}` : c}`,
+      `Recuento SPP (${formatExportTotalText(d.views.tipo_contratacion, hasPrev)}) · Esfuerzo Invertido (${formatHours(d.views.tipo_contratacion.esfuerzo?.curr_total ?? 0)}) · ${hasPrev ? `${p} vs ${c}` : c}`,
     layout: "grid_2x2",
     charts: [
       {
@@ -2989,7 +2987,7 @@ const VIEW_EXPORT_CATALOG = [
       },
       {
         elId: "chart-contratacion-esfuerzo-pie",
-        caption: (d) => `Esfuerzo Invertido Actual (${formatHours(d.views.tipo_contratacion.esfuerzo?.curr_total ?? 0, { decimals: 0 })})`,
+        caption: (d) => `Esfuerzo Invertido Actual (${formatHours(d.views.tipo_contratacion.esfuerzo?.curr_total ?? 0)})`,
         w: 820,
         h: 460,
         optional: true,
@@ -3000,8 +2998,8 @@ const VIEW_EXPORT_CATALOG = [
           const esf = d.views.tipo_contratacion.esfuerzo;
           if (!esf) return "Esfuerzo Invertido";
           return hasPrev
-            ? `Esfuerzo Invertido (${formatHours(esf.prev_total, { decimals: 0 })} → ${formatHours(esf.curr_total, { decimals: 0 })})`
-            : `Esfuerzo Invertido (${formatHours(esf.curr_total, { decimals: 0 })})`;
+            ? `Esfuerzo Invertido (${formatHours(esf.prev_total)} → ${formatHours(esf.curr_total)})`
+            : `Esfuerzo Invertido (${formatHours(esf.curr_total)})`;
         },
         w: 860,
         h: 460,
@@ -3011,7 +3009,7 @@ const VIEW_EXPORT_CATALOG = [
     tables: (d, p, c) => [
       buildTablePayload(d.views.tipo_contratacion, p, c, "Tipo de Contratación (SPP)"),
       ...(d.views.tipo_contratacion.esfuerzo
-        ? [buildTablePayload(d.views.tipo_contratacion.esfuerzo, p, c, "Esfuerzo Invertido (h) por Contratación")]
+        ? [buildTablePayload(d.views.tipo_contratacion.esfuerzo, p, c, "Esfuerzo Invertido (h) por Contratación", { isHours: true })]
         : []),
     ],
   },
@@ -3498,19 +3496,22 @@ function initPptOrderState() {
   }
 }
 
-function buildTablePayload(dataset, prevTitle, currTitle, title) {
+function buildTablePayload(dataset, prevTitle, currTitle, title, opts = {}) {
+  const isHours = Boolean(opts && opts.isHours);
   const headers = ["Etiqueta", prevTitle, currTitle, "Δ", "Δ %"];
+  const fmt = (v) => (isHours ? formatHours(v) : String(v));
+  const fmtDelta = (v) => (isHours ? formatSignedHours(v) : (v > 0 ? `+${v}` : `${v}`));
 
   const rows = (dataset.rows || []).map((r) => {
-    const ds = r.delta > 0 ? `+${r.delta}` : `${r.delta}`;
+    const ds = fmtDelta(r.delta);
     const dp = `${r.delta_pct > 0 ? "+" : ""}${r.delta_pct}%`;
-    return [r.label, String(r.prev), String(r.curr), ds, dp];
+    return [r.label, fmt(r.prev), fmt(r.curr), ds, dp];
   });
 
   const td = dataset.total_delta;
-  const tds = td > 0 ? `+${td}` : `${td}`;
+  const tds = fmtDelta(td);
   const tdp = `${dataset.total_delta_pct > 0 ? "+" : ""}${dataset.total_delta_pct}%`;
-  const footer = ["Total general", String(dataset.prev_total), String(dataset.curr_total), tds, tdp];
+  const footer = ["Total general", fmt(dataset.prev_total), fmt(dataset.curr_total), tds, tdp];
 
   return { title, headers, rows, footer };
 }
